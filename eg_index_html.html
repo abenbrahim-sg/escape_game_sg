@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Opération Traîneau : L'Atelier en Péril — Escape Game de Noël</title>
+    <!-- Chargement de Tailwind CSS pour les utilitaires responsives et la mise en page -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police festive et lisible -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           VARIABLES & THÈME DE NOËL (Nuit étoilée, Sapin, Rouge, Or)
+           ========================================================= */
+        :root {
+            --bg-night: #07131e;
+            --bg-panel: rgba(12, 32, 46, 0.88);
+            --bg-card: rgba(16, 44, 34, 0.92);
+            --gold: #f5c542;
+            --gold-light: #ffe28a;
+            --christmas-red: #b91c1c;
+            --christmas-red-hover: #991b1b;
+            --pine-green: #14532d;
+            --pine-green-light: #166534;
+            --text-light: #f1f5f9;
+            --text-muted: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top center, #132d46 0%, #091a2a 45%, #050d16 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-christmas {
+            font-family: 'Cinzel Decorative', Georgia, serif;
+        }
+
+        /* Canvas neige & confettis en arrière-plan / premier plan */
+        #snow-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Effet de lueur dorée sur les cartes */
+        .festive-card {
+            background: linear-gradient(145deg, rgba(16, 44, 34, 0.92) 0%, rgba(10, 27, 40, 0.95) 100%);
+            border: 1px solid rgba(245, 197, 66, 0.35);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 226, 138, 0.2);
+            backdrop-filter: blur(8px);
+        }
+
+        .festive-card-red {
+            background: linear-gradient(145deg, rgba(92, 18, 24, 0.92) 0%, rgba(28, 12, 18, 0.95) 100%);
+            border: 1px solid rgba(245, 197, 66, 0.4);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        /* =========================================================
+           BLOCS SCRATCH VISUELS EN HTML/CSS FIDÈLES
+           ========================================================= */
+        .scratch-workspace {
+            background: #f8fafc;
+            border: 3px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 16px;
+            margin: 14px 0;
+            display: inline-block;
+            text-align: left;
+            max-width: 100%;
+            overflow-x: auto;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.12);
+        }
+
+        .scratch-block {
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #ffffff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin: 2px 0;
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+            text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+        }
+
+        .scratch-hat {
+            background: #ffbf00;
+            border: 1px solid #cc9900;
+            border-top-left-radius: 18px;
+            border-top-right-radius: 18px;
+            padding-top: 10px;
+        }
+
+        .scratch-var {
+            background: #ff8c1a;
+            border: 1px solid #db6e00;
+        }
+
+        .scratch-looks {
+            background: #9966ff;
+            border: 1px solid #774dcb;
+        }
+
+        .scratch-control {
+            background: #ffab19;
+            border: 1px solid #cf8b17;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .scratch-indent {
+            margin-left: 18px;
+            margin-top: 6px;
+            margin-bottom: 4px;
+            padding-left: 8px;
+            border-left: 6px solid #cf8b17;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .scratch-input {
+            background: #ffffff;
+            color: #1e293b;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            text-shadow: none;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        /* =========================================================
+           ANIMATIONS & MODALES
+           ========================================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 10, 18, 0.82);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 60;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #f5c542 0%, #d99b1e 100%);
+            color: #1a1204;
+            font-weight: 800;
+            border: 1px solid #ffe28a;
+            box-shadow: 0 4px 12px rgba(245, 197, 66, 0.35);
+            transition: all 0.2s ease;
+        }
+
+        .btn-gold:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.08);
+        }
+
+        .btn-locked {
+            opacity: 0.55;
+            cursor: not-allowed;
+            border: 1px dashed rgba(245, 197, 66, 0.5);
+        }
+
+        /* =========================================================
+           RÈGLES D'IMPRESSION PROPRES (@media print)
+           ========================================================= */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #111111 !important;
+            }
+            #snow-canvas,
+            #confetti-canvas,
+            .no-print,
+            header,
+            main {
+                display: none !important;
+            }
+            #corrections-modal {
+                position: static !important;
+                display: block !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                backdrop-filter: none !important;
+            }
+            #corrections-modal .modal-content {
+                max-width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+                color: #111111 !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+            }
+            .print-card {
+                background: #f8fafc !important;
+                border: 1px solid #cbd5e1 !important;
+                color: #0f172a !important;
+                page-break-inside: avoid;
+                margin-bottom: 12px !important;
+            }
+            .print-card h4,
+            .print-title {
+                color: #8b0000 !important;
+            }
+            .print-text {
+                color: #1e293b !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-900">
+
+    <!-- Canvas de neige animée -->
+    <canvas id="snow-canvas"></canvas>
+    <!-- Canvas de confettis dorés -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <div class="app-container max-w-7xl mx-auto px-3 sm:px-6 pb-16">
+
+        <!-- =========================================================
+             EN-TÊTE FIXE : TITRE, CHRONOMÈTRE, BILAN & MODE PROF
+             ========================================================= -->
+        <header class="sticky top-0 z-40 py-3 no-print">
+            <div class="festive-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl sm:text-4xl" aria-hidden="true">🛷</span>
+                    <div>
+                        <h1 class="font-christmas text-lg sm:text-xl md:text-2xl text-amber-300 leading-tight tracking-wide">
+                            Opération Traîneau
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-300">L'Atelier en Péril • Escape Game Maths 5ème / 4ème</p>
+                    </div>
+                </div>
+
+                <!-- Sélecteur rapide d'équipe active -->
+                <div class="flex items-center gap-2 bg-slate-900/70 px-3 py-1.5 rounded-xl border border-amber-400/30">
+                    <span class="text-xs font-semibold text-amber-300 uppercase">Équipe :</span>
+                    <select id="header-team-select" onchange="selectActiveTeam(Number(this.value))"
+                        class="bg-transparent text-white text-sm font-bold focus:outline-none cursor-pointer">
+                        <!-- Injecté dynamiquement -->
+                    </select>
+                </div>
+
+                <!-- Chronomètre 1h30 contrôlable -->
+                <div class="flex items-center gap-2 bg-slate-950/80 px-3 py-1.5 rounded-xl border border-amber-400/40">
+                    <span id="timer-display" class="font-mono text-xl sm:text-2xl font-extrabold text-amber-300 tracking-wider">90:00</span>
+                    <button id="btn-timer-toggle" onclick="toggleTimer()"
+                        class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition">
+                        ▶ Démarrer
+                    </button>
+                    <button onclick="adjustTimer(-60)" title="Retirer 1 min"
+                        class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold">-1m</button>
+                </div>
+
+                <!-- Boutons d'action : Bilan anti-triche, Classement, Mode Prof -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="btn-corrections" onclick="handleCorrectionsClick()"
+                        class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-amber-200 btn-locked transition">
+                        🔒 Bilan &amp; Corrigés
+                    </button>
+                    <button onclick="openLeaderboardModal()"
+                        class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 transition">
+                        🏆 Podium
+                    </button>
+                    <button onclick="openPinModal('teacher')"
+                        class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-red-900/70 hover:bg-red-800 border border-amber-400/30 text-amber-100 transition">
+                        🔑 Mode Prof
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Message flash / notification sans alert() -->
+        <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold transition-all duration-300 no-print"></div>
+
+        <!-- =========================================================
+             CONTENU PRINCIPAL
+             ========================================================= -->
+        <main class="mt-4 space-y-6 no-print">
+
+            <!-- SECTION 1 : PRÉSENTATION & SÉLECTEUR DES 7 ÉQUIPES -->
+            <section class="festive-card p-4 sm:p-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-amber-400/20 pb-4 mb-5">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-amber-300 flex items-center gap-2">
+                            <span>🎄</span> Brief de Mission &amp; Répartition des 7 Équipes
+                        </h2>
+                        <p class="text-sm text-slate-300 mt-1">
+                            Un bug informatique a verrouillé les <strong>9 systèmes du traîneau</strong> à 1h30 du départ !
+                            Choisissez votre équipe ci-dessous, saisissez vos prénoms et respectez vos rôles.
+                            <span class="text-emerald-300 font-semibold">La sauvegarde est automatique (anti-F5).</span>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="text-center bg-slate-900/70 px-4 py-2 rounded-xl border border-amber-400/30">
+                            <div class="text-xs text-slate-400 uppercase font-semibold">Progression</div>
+                            <div id="active-progress-label" class="text-lg font-extrabold text-emerald-400">0 / 9</div>
+                        </div>
+                        <div class="text-center bg-slate-900/70 px-4 py-2 rounded-xl border border-amber-400/30">
+                            <div class="text-xs text-slate-400 uppercase font-semibold">Score équipe</div>
+                            <div id="active-score-label" class="text-lg font-extrabold text-amber-300">0 pts</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grille des 7 équipes (6 équipes de 3 + 1 équipe de 2) -->
+                <div id="teams-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                    <!-- Cartes générées par JS -->
+                </div>
+            </section>
+
+            <!-- SECTION 2 : LES 9 ÉNIGMES PROGRESSIVES (5ème + 4ème) -->
+            <section class="festive-card p-4 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-amber-300">🧩 Les 9 Verrous de l'Atelier</h2>
+                        <p class="text-sm text-slate-300">
+                            Résolvez chaque énigme pour obtenir son code. En cas de blocage, 2 niveaux d'indices sont disponibles
+                            (<span class="text-amber-300 font-semibold">-2 min</span> puis <span class="text-red-300 font-semibold">-4 min</span>).
+                        </p>
+                    </div>
+                </div>
+
+                <div id="puzzles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Les 9 énigmes sont injectées par JS -->
+                </div>
+            </section>
+
+            <!-- SECTION 3 : CONSOLE DE DÉVERROUILLAGE DE L'ARÈNE FINALE -->
+            <section id="unlock-console-section" class="festive-card-red p-4 sm:p-6">
+                <h2 class="text-xl sm:text-2xl font-extrabold text-amber-300 mb-2">🔐 Sas d'Accès à la Grande Arène Finale</h2>
+                <p class="text-sm text-slate-200 mb-4">
+                    Les 9 codes débloqués s'inscrivent automatiquement dans les emplacements ci-dessous. Une fois complet, ouvrez les portes de la confrontation finale !
+                </p>
+
+                <div id="code-slots-container" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2.5 mb-4">
+                    <!-- 9 champs de codes générés par JS -->
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button onclick="attemptArenaUnlock()" class="btn-gold px-6 py-3 rounded-xl text-sm sm:text-base">
+                        🚪 Ouvrir les Portes de la Grande Arène
+                    </button>
+                    <span id="sas-feedback" class="text-sm font-semibold"></span>
+                </div>
+            </section>
+
+            <!-- SECTION 4 : LA GRANDE ARÈNE FINALE (3 ROUNDS) -->
+            <section id="arena-section" class="festive-card p-4 sm:p-6 border-2 border-amber-400/50">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/20 pb-4 mb-4">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-amber-300">⚔️ La Grande Arène Finale — 3 Rounds Chrono</h2>
+                        <p class="text-sm text-slate-300">Affrontez le chronomètre final pour maximiser votre score et monter sur le podium !</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="round-pill-1" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 border border-slate-600 text-slate-300">Round 1</span>
+                        <span id="round-pill-2" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 border border-slate-600 text-slate-300">Round 2</span>
+                        <span id="round-pill-3" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 border border-slate-600 text-slate-300">Round 3</span>
+                    </div>
+                </div>
+
+                <div id="arena-content" class="bg-slate-950/60 border border-amber-400/25 rounded-xl p-4 sm:p-6">
+                    <!-- Contenu dynamique selon l'état de l'équipe -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =========================================================
+         MODALE 1 : ÉNIGME ACTIVE & INDICES À 2 NIVEAUX
+         ========================================================= -->
+    <div id="enigma-modal" class="modal-backdrop no-print">
+        <div class="modal-content festive-card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 relative">
+            <button onclick="closeModal('enigma-modal')"
+                class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-red-700 text-white font-bold flex items-center justify-center transition">✕</button>
+
+            <div class="flex items-center gap-3 pr-10 mb-3">
+                <span id="modal-enigma-icon" class="text-3xl"></span>
+                <div>
+                    <span id="modal-enigma-topic" class="text-xs font-bold uppercase tracking-wider text-amber-300"></span>
+                    <h3 id="modal-enigma-title" class="text-xl font-extrabold text-white"></h3>
+                </div>
+            </div>
+
+            <div id="modal-enigma-body" class="bg-slate-950/60 border border-slate-700/80 rounded-xl p-4 text-sm sm:text-base leading-relaxed text-slate-100 mb-4">
+                <!-- Énoncé injecté par JS -->
+            </div>
+
+            <!-- Zone d'indices à 2 niveaux -->
+            <div class="space-y-2 mb-4">
+                <div class="flex flex-wrap gap-2">
+                    <button id="btn-hint-1" onclick="revealHint(1)"
+                        class="px-3 py-1.5 rounded-lg bg-amber-600/30 hover:bg-amber-600/50 border border-amber-400/50 text-amber-200 text-xs font-bold transition">
+                        💡 Indice 1 (-2 min)
+                    </button>
+                    <button id="btn-hint-2" onclick="revealHint(2)"
+                        class="px-3 py-1.5 rounded-lg bg-red-600/30 hover:bg-red-600/50 border border-red-400/50 text-red-200 text-xs font-bold transition">
+                        🔥 Indice 2 (-4 min)
+                    </button>
+                </div>
+                <div id="hint-box-1" class="hidden bg-amber-950/60 border border-amber-400/40 rounded-lg p-3 text-xs sm:text-sm text-amber-100"></div>
+                <div id="hint-box-2" class="hidden bg-red-950/60 border border-red-400/40 rounded-lg p-3 text-xs sm:text-sm text-red-100"></div>
+            </div>
+
+            <!-- Champ de réponse -->
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <input id="modal-answer-input" type="text"
+                    class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950 border border-amber-400/40 text-white font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    placeholder="Entrez votre réponse..."
+                    onkeydown="if(event.key==='Enter') submitEnigmaAnswer()">
+                <button onclick="submitEnigmaAnswer()" class="btn-gold px-6 py-2.5 rounded-xl text-sm font-extrabold">
+                    Valider le code
+                </button>
+            </div>
+            <p id="modal-feedback" class="mt-3 text-sm font-bold min-h-[20px]"></p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODALE 2 : CODE PIN PROFESSEUR (2512)
+         ========================================================= -->
+    <div id="pin-modal" class="modal-backdrop no-print">
+        <div class="modal-content festive-card w-full max-w-sm p-6 relative text-center">
+            <button onclick="closeModal('pin-modal')"
+                class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-800 hover:bg-red-700 text-white font-bold">✕</button>
+            <div class="text-4xl mb-2">🔑</div>
+            <h3 class="text-xl font-extrabold text-amber-300 mb-1">Accès Enseignant</h3>
+            <p id="pin-modal-subtitle" class="text-xs text-slate-300 mb-4">Entrez le code PIN professeur pour continuer.</p>
+            <input id="pin-input" type="password" inputmode="numeric" maxlength="6"
+                class="w-full text-center text-2xl tracking-widest font-mono px-4 py-2.5 rounded-xl bg-slate-950 border border-amber-400/50 text-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-400 mb-3"
+                placeholder="••••"
+                onkeydown="if(event.key==='Enter') verifyTeacherPin()">
+            <button onclick="verifyTeacherPin()" class="btn-gold w-full py-2.5 rounded-xl text-sm font-extrabold">
+                Déverrouiller
+            </button>
+            <p id="pin-feedback" class="mt-2 text-xs font-bold text-red-400 min-h-[18px]"></p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODALE 3 : PANNEAU PROFESSEUR (CONTRÔLES & CORRIGÉS)
+         ========================================================= -->
+    <div id="teacher-modal" class="modal-backdrop no-print">
+        <div class="modal-content festive-card w-full max-w-4xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 relative">
+            <button onclick="closeModal('teacher-modal')"
+                class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-red-700 text-white font-bold">✕</button>
+            <h3 class="text-2xl font-extrabold text-amber-300 mb-1">🛠️ Tableau de Bord Professeur</h3>
+            <p class="text-xs text-slate-300 mb-4">Code PIN validé (2512) • Gestion du temps, déblocages et corrigés rapides.</p>
+
+            <!-- Contrôles rapides -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mb-5">
+                <button onclick="toggleTimer(); renderTeacherModal();" class="px-3 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">
+                    ⏯️ Pause / Reprendre Chrono
+                </button>
+                <button onclick="adjustTimer(300); renderTeacherModal();" class="px-3 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold">
+                    ➕ Ajouter 5 min
+                </button>
+                <button onclick="unlockAllArenas()" class="px-3 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 text-xs font-extrabold">
+                    ⚔️ Débloquer Arène (Toutes)
+                </button>
+                <button onclick="resetFullSession()" class="px-3 py-2.5 rounded-xl bg-red-800 hover:bg-red-700 text-white text-xs font-bold border border-red-400/50">
+                    ↺ Nouvelle session (Reset)
+                </button>
+            </div>
+
+            <!-- Tableau des corrigés rapides -->
+            <h4 class="text-sm font-bold text-amber-300 uppercase tracking-wider mb-2">Corrigés rapides des 9 énigmes</h4>
+            <div class="overflow-x-auto mb-5 rounded-xl border border-slate-700">
+                <table class="w-full text-left text-xs sm:text-sm">
+                    <thead class="bg-slate-900 text-amber-300">
+                        <tr>
+                            <th class="p-2.5">#</th>
+                            <th class="p-2.5">Énigme &amp; Notion</th>
+                            <th class="p-2.5">Réponse / Code</th>
+                            <th class="p-2.5 text-right">Action équipe active</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacher-puzzles-table" class="divide-y divide-slate-800 bg-slate-950/60">
+                        <!-- Injecté par JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Corrigés rapides de l'Arène Finale -->
+            <div class="bg-slate-950/70 border border-amber-400/30 rounded-xl p-4 text-xs sm:text-sm">
+                <h4 class="font-bold text-amber-300 mb-2">Corrigés de la Grande Arène Finale :</h4>
+                <ul class="space-y-1 text-slate-200 list-disc pl-5">
+                    <li><strong>Round 1 :</strong> Vitesse = <strong>900</strong> km/h | Manteau soldé = <strong>84</strong> € | Cône (k) = <strong>50</strong></li>
+                    <li><strong>Round 2 (Scratch + Pythagore) :</strong> x = 12, y = 16 → Distance = <strong>20</strong></li>
+                    <li><strong>Round 3 (Somme des 9 codes) :</strong> 48+750+135+314+635+140+108+25+84 = <strong>2239</strong></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODALE 4 : CLASSEMENT & PODIUM EN DIRECT
+         ========================================================= -->
+    <div id="leaderboard-modal" class="modal-backdrop no-print">
+        <div class="modal-content festive-card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 relative">
+            <button onclick="closeModal('leaderboard-modal')"
+                class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-red-700 text-white font-bold">✕</button>
+            <h3 class="font-christmas text-2xl text-amber-300 text-center mb-1">🏆 Podium Général</h3>
+            <p class="text-xs text-slate-300 text-center mb-5">Classement calculé selon les énigmes résolues, les indices, l'Arène Finale et le bonus temps.</p>
+            <div id="leaderboard-list" class="space-y-2.5">
+                <!-- Injecté par JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODALE 5 : VICTOIRE & DIPLÔME
+         ========================================================= -->
+    <div id="victory-modal" class="modal-backdrop no-print">
+        <div class="modal-content festive-card-red w-full max-w-lg p-6 text-center relative border-2 border-amber-400">
+            <div class="text-5xl mb-2">🎉🏆🎄</div>
+            <h3 class="font-christmas text-2xl sm:text-3xl text-amber-300 mb-2">Mission Accomplie !</h3>
+            <p id="victory-team-name" class="text-lg font-extrabold text-white mb-1"></p>
+            <p class="text-sm text-slate-200 mb-4">Le traîneau est réparé et prêt à décoller pour la grande tournée de Noël !</p>
+            <div id="victory-score-box" class="bg-slate-950/70 border border-amber-400/50 rounded-xl p-4 mb-5 font-bold text-amber-300 text-lg"></div>
+            <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="closeModal('victory-modal'); openCorrectionsModal();"
+                    class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm">
+                    📖 Voir le Bilan &amp; Corrigés
+                </button>
+                <button onclick="closeModal('victory-modal'); openLeaderboardModal();"
+                    class="btn-gold px-5 py-2.5 rounded-xl text-sm">
+                    🏆 Voir le Podium
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODALE 6 : BILAN & CORRIGÉS DÉTAILLÉS (IMPRIMABLE PDF)
+         ========================================================= -->
+    <div id="corrections-modal" class="modal-backdrop">
+        <div class="modal-content festive-card w-full max-w-4xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 relative">
+            <button onclick="closeModal('corrections-modal')"
+                class="no-print absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 hover:bg-red-700 text-white font-bold">✕</button>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pr-10">
+                <div>
+                    <h2 class="print-title text-2xl font-extrabold text-amber-300">📖 Bilan &amp; Corrigés Détaillés</h2>
+                    <p id="corrections-subtitle" class="text-xs sm:text-sm text-slate-300"></p>
+                </div>
+                <button onclick="window.print()" class="no-print btn-gold px-4 py-2 rounded-xl text-xs sm:text-sm">
+                    🖨️ Imprimer / Enregistrer mon bilan en PDF
+                </button>
+            </div>
+
+            <!-- Récapitulatif de l'équipe -->
+            <div id="team-summary-card" class="print-card bg-slate-950/70 border border-amber-400/40 rounded-xl p-4 mb-5">
+                <!-- Injecté par JS -->
+            </div>
+
+            <!-- Fiches des 9 énigmes + 3 rounds -->
+            <div id="corrections-cards-container" class="space-y-3">
+                <!-- Injecté par JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         LOGIQUE JAVASCRIPT COMPLÈTE
+         ========================================================= -->
+    <script>
+        /* ---------------------------------------------------------
+           1. CONSTANTES & DONNÉES DES 7 ÉQUIPES (6×3 + 1×2)
+           --------------------------------------------------------- */
+        const STORAGE_KEY = 'operation_traineau_final_v3';
+        const DEFAULT_TIME = 90 * 60; // 1h30 = 5400 secondes
+        const TEACHER_PIN = '2512';
+
+        const teamsData = [
+            { id: 1, name: "Équipe 1 — Les Rennes Éclair", size: 3, roles: ["🧮 Calculateur", "🔐 Archiviste / Codeur", "⏱️ Vérificateur"] },
+            { id: 2, name: "Équipe 2 — Les Étoiles du Nord", size: 3, roles: ["🧮 Calculateur", "🔐 Archiviste / Codeur", "⏱️ Vérificateur"] },
+            { id: 3, name: "Équipe 3 — Les Flocons d'Or", size: 3, roles: ["🧮 Calculateur", "🔐 Archiviste / Codeur", "⏱️ Vérificateur"] },
+            { id: 4, name: "Équipe 4 — Les Lutins Malins", size: 3, roles: ["🧮 Calculateur", "🔐 Archiviste / Codeur", "⏱️ Vérificateur"] },
+            { id: 5, name: "Équipe 5 — Les Sapins Express", size: 3, roles: ["🧮 Calculateur", "🔐 Archiviste / Codeur", "⏱️ Vérificateur"] },
+            { id: 6, name: "Équipe 6 — Les Bonnets Rouges", size: 3, roles: ["🧮 Calculateur", "🔐 Archiviste / Codeur", "⏱️ Vérificateur"] },
+            { id: 7, name: "Équipe 7 — Le Duo d'Élite", size: 2, roles: ["🧮⏱️ Calculateur & Vérificateur", "🔐🐱 Archiviste / Codeur Scratch"] }
+        ];
+
+        /* ---------------------------------------------------------
+           2. LES 9 ÉNIGMES PROGRESSIVES (5ème + 4ème)
+           --------------------------------------------------------- */
+        const puzzlesData = [
+            {
+                id: 1,
+                icon: "🥕",
+                title: "Le Festin des Rennes",
+                topic: "Proportionnalité & Pourcentages",
+                codeDigit: "48",
+                placeholder: "Ex : 48",
+                bodyHtml: `
+                    <p>Pour nourrir <strong>4 rennes</strong>, les lutins préparent exactement <strong>16 g</strong> de poudre d'étoiles.</p>
+                    <p class="mt-2">Aujourd'hui, les <strong>15 rennes</strong> doivent être nourris, mais le chef applique une <strong>réduction de 20 %</strong> sur la ration totale.</p>
+                    <p class="mt-3 font-bold text-amber-300">Question : Quelle masse (en grammes) faut-il préparer ?</p>
+                `,
+                hint1: "Indice 1 : Calcule d'abord la masse pour 1 renne (16 ÷ 4 = 4 g), puis multiplie par 15.",
+                hint2: "Indice 2 : Réduire 60 g de 20 %, c'est multiplier 60 par 0,80 (ou retirer 12 g).",
+                answerText: "48 g",
+                correctionHtml: "<strong>1) Proportionnalité :</strong> 16 ÷ 4 = <strong>4 g par renne</strong>. Pour 15 rennes : 15 × 4 = <strong>60 g</strong>.<br><strong>2) Pourcentage :</strong> Une baisse de 20 % correspond à un coefficient multiplicateur de <em>1 − 0,20 = 0,80</em>. Donc 60 × 0,80 = <strong>48 g</strong>.",
+                validate: (v) => parseNum(v) === 48
+            },
+            {
+                id: 2,
+                icon: "🛷",
+                title: "Plan de Vol Transpolaire",
+                topic: "Vitesse, Distance & Temps",
+                codeDigit: "750",
+                placeholder: "Ex : 750",
+                bodyHtml: `
+                    <p>Lors d'un vol d'essai au-dessus de la banquise, le traîneau parcourt <strong>1 125 km</strong> en <strong>1 h 30 min</strong>.</p>
+                    <p class="mt-3 font-bold text-amber-300">Question : Quelle est sa vitesse moyenne en km/h ?</p>
+                `,
+                hint1: "Indice 1 : Convertis 1 h 30 min en heures décimales : 30 min = 0,5 h, donc t = 1,5 h.",
+                hint2: "Indice 2 : Applique la formule v = d ÷ t = 1 125 ÷ 1,5.",
+                answerText: "750 km/h",
+                correctionHtml: "<strong>1) Conversion :</strong> 1 h 30 min = 1 h + 30/60 h = <strong>1,5 h</strong>.<br><strong>2) Formule :</strong> <em>v = d ÷ t</em> = 1 125 ÷ 1,5 = <strong>750 km/h</strong>.",
+                validate: (v) => parseNum(v) === 750
+            },
+            {
+                id: 3,
+                icon: "🎄",
+                title: "L'Échelle du Grand Sapin",
+                topic: "Théorème de Pythagore",
+                codeDigit: "135",
+                placeholder: "Ex : 135",
+                bodyHtml: `
+                    <p>Pour accrocher l'étoile au sommet, une échelle forme l'hypoténuse d'un triangle rectangle dont les côtés de l'angle droit mesurent <strong>9 m</strong> et <strong>12 m</strong>.</p>
+                    <p class="mt-2">Calcule la longueur <strong>L</strong> de l'échelle, puis multiplie-la par <strong>9</strong> pour obtenir le code.</p>
+                    <p class="mt-3 font-bold text-amber-300">Question : Quel est le code L × 9 ?</p>
+                `,
+                hint1: "Indice 1 : Par Pythagore, L² = 9² + 12² = 81 + 144 = 225.",
+                hint2: "Indice 2 : √225 = 15 m. Multiplie maintenant 15 par 9.",
+                answerText: "135 (L = 15 m)",
+                correctionHtml: "<strong>1) Pythagore :</strong> <em>L² = 9² + 12² = 81 + 144 = 225</em>, donc <em>L = √225 = <strong>15 m</strong></em>.<br><strong>2) Code :</strong> 15 × 9 = <strong>135</strong>.",
+                validate: (v) => parseNum(v) === 135
+            },
+            {
+                id: 4,
+                icon: "🔺",
+                title: "La Pyramide de Sucre d'Orge",
+                topic: "Volume d'une Pyramide",
+                codeDigit: "314",
+                placeholder: "Ex : 314",
+                bodyHtml: `
+                    <p>Un coffret de Noël a la forme d'une <strong>pyramide à base carrée</strong> de côté <strong>6 cm</strong> et de hauteur <strong>15 cm</strong> (volume = <strong>180 cm³</strong>).</p>
+                    <p class="mt-2">On y ajoute <strong>134 cm³</strong> de poudre sucrée pour remplir un second récipient.</p>
+                    <p class="mt-3 font-bold text-amber-300">Rappel : V<sub>pyramide</sub> = (B × h) ÷ 3. Quel est le volume total obtenu ?</p>
+                `,
+                hint1: "Indice 1 : Aire de la base carrée B = 6 × 6 = 36 cm². Volume pyramide = (36 × 15) ÷ 3 = 180 cm³.",
+                hint2: "Indice 2 : Additionne 180 + 134 pour trouver le code.",
+                answerText: "314 cm³",
+                correctionHtml: "<strong>Volume de la pyramide :</strong> <em>B = 6 × 6 = 36 cm²</em>, donc <em>V = (36 × 15) ÷ 3 = <strong>180 cm³</strong></em>.<br><strong>Total :</strong> 180 + 134 = <strong>314 cm³</strong>.",
+                validate: (v) => parseNum(v) === 314
+            },
+            {
+                id: 5,
+                icon: "🍦",
+                title: "Le Silo Conique à Neige",
+                topic: "Volume d'un Cône",
+                codeDigit: "157",
+                placeholder: "Ex : 157",
+                bodyHtml: `
+                    <p>Un réservoir de neige magique est un <strong>cône de révolution</strong> de rayon <strong>r = 5 cm</strong> et de hauteur <strong>h = 6 cm</strong> (prendre <strong>π ≈ 3,14</strong>).</p>
+                    <p class="mt-2">Rappel : <em>V<sub>cône</sub> = (π × r² × h) ÷ 3</em>.</p>
+                    <p class="mt-3 font-bold text-amber-300">Question : Quel est le volume du cône en cm³ ?</p>
+                `,
+                hint1: "Indice 1 : Calcule d'abord r² × h ÷ 3 = (25 × 6) ÷ 3 = 150 ÷ 3 = 50.",
+                hint2: "Indice 2 : Multiplie 50 par 3,14.",
+                answerText: "157 cm³",
+                correctionHtml: "<strong>Volume du cône :</strong> <em>V = (π × r² × h) ÷ 3 = (3,14 × 5² × 6) ÷ 3 = 3,14 × (25 × 2) = 3,14 × 50 = <strong>157 cm³</strong></em>.",
+                validate: (v) => Math.round(parseNum(v)) === 157
+            },
+            {
+                id: 6,
+                icon: "🔐",
+                title: "Le Code Littéral du Coffre",
+                topic: "Factorisation & Calcul Littéral",
+                codeDigit: "635",
+                placeholder: "Ex : 635",
+                bodyHtml: `
+                    <p>Soit l'expression littérale : <strong>A = 7x² + 21x</strong>.</p>
+                    <p class="mt-2">1) Factorise <strong>A</strong> sous la forme <strong>7x(x + k)</strong>.</p>
+                    <p class="mt-2">2) Calcule la valeur de <strong>A</strong> pour <strong>x = 8</strong>, puis ajoute <strong>19</strong> au résultat.</p>
+                    <p class="mt-3 font-bold text-amber-300">Question : Quel code à 3 chiffres obtiens-tu ?</p>
+                `,
+                hint1: "Indice 1 : A = 7x(x + 3). Pour x = 8, on calcule 7 × 8 × (8 + 3).",
+                hint2: "Indice 2 : 56 × 11 = 616. Ajoute maintenant 19 à 616.",
+                answerText: "635",
+                correctionHtml: "<strong>1) Factorisation :</strong> Facteur commun <em>7x</em> → <em>A = 7x(x + 3)</em>.<br><strong>2) Calcul pour x = 8 :</strong> <em>7 × 8 × (8 + 3) = 56 × 11 = 616</em>.<br><strong>3) Code :</strong> 616 + 19 = <strong>635</strong>.",
+                validate: (v) => parseNum(v) === 635
+            },
+            {
+                id: 7,
+                icon: "🐱",
+                title: "Le Labyrinthe de Rudolphe",
+                topic: "Programmation Scratch",
+                codeDigit: "140",
+                placeholder: "Ex : 140",
+                bodyHtml: `
+                    <p>Le lutin exécute le programme Scratch ci-dessous :</p>
+                    <div class="scratch-workspace">
+                        <div class="scratch-block scratch-hat">⚑ quand le drapeau vert est cliqué</div>
+                        <div class="scratch-block scratch-var">mettre <span class="scratch-input">x</span> à <span class="scratch-input">20</span></div>
+                        <div class="scratch-block scratch-control">
+                            <div>répéter <span class="scratch-input">4</span> fois</div>
+                            <div class="scratch-indent">
+                                <div class="scratch-block scratch-var">ajouter <span class="scratch-input">30</span> à <span class="scratch-input">x</span></div>
+                            </div>
+                        </div>
+                        <div class="scratch-block scratch-looks">dire <span class="scratch-input">x</span></div>
+                    </div>
+                    <p class="mt-2 font-bold text-amber-300">Question : Quelle valeur finale va afficher le script ?</p>
+                `,
+                hint1: "Indice 1 : On part de x = 20 et on ajoute 30 quatre fois de suite.",
+                hint2: "Indice 2 : 20 + (4 × 30) = 20 + 120 = ...",
+                answerText: "140",
+                correctionHtml: "<strong>Trace de la variable x :</strong> Départ = 20. Tour 1 → 50 | Tour 2 → 80 | Tour 3 → 110 | Tour 4 → <strong>140</strong>.",
+                validate: (v) => parseNum(v) === 140
+            },
+            {
+                id: 8,
+                icon: "🎁",
+                title: "Les Rubans de l'Atelier",
+                topic: "Pourcentages successifs",
+                codeDigit: "108",
+                placeholder: "Ex : 108",
+                bodyHtml: `
+                    <p>Un stock de <strong>100 rubans dorés</strong> subit d'abord une <strong>augmentation de 20 %</strong>, puis une <strong>diminution de 10 %</strong>.</p>
+                    <p class="mt-3 font-bold text-amber-300">Question : Combien reste-t-il de rubans à la fin ?</p>
+                `,
+                hint1: "Indice 1 : +20 % sur 100 donne 120 rubans.",
+                hint2: "Indice 2 : Retire maintenant 10 % de 120 (soit 12 rubans).",
+                answerText: "108 rubans",
+                correctionHtml: "<strong>Évolutions successives :</strong><br>• Après +20 % : <em>100 × 1,20 = 120</em>.<br>• Après −10 % : <em>120 × 0,90 = <strong>108 rubans</strong></em> (hausse globale de +8 %, et non +10 %).",
+                validate: (v) => parseNum(v) === 108
+            },
+            {
+                id: 9,
+                icon: "🧠",
+                title: "L'Énigme Logique du Père Noël",
+                topic: "Logique & Raisonnement de Noël",
+                codeDigit: "25",
+                placeholder: "Ex : 25",
+                bodyHtml: `
+                    <p>Dans la salle secrète, on observe cette suite logique gravée sur une cloche :</p>
+                    <p class="text-center font-mono text-lg text-amber-300 my-3 bg-slate-900 py-2 rounded-lg">1  •  4  •  9  •  16  •  ?</p>
+                    <p class="mt-2">Et un indice indique : <em>« Chaque nombre est le carré de sa position, et correspond aussi à la plus grande longueur d'un triangle rectangle de côtés 7 m et 24 m. »</em></p>
+                    <p class="mt-3 font-bold text-amber-300">Question : Quel nombre remplace le point d'interrogation ?</p>
+                `,
+                hint1: "Indice 1 : 1² = 1, 2² = 4, 3² = 9, 4² = 16. Quel est le carré de 5 ?",
+                hint2: "Indice 2 : Vérifie aussi par Pythagore : 7² + 24² = 49 + 576 = 625 = 25².",
+                answerText: "25",
+                correctionHtml: "<strong>Suite logique des carrés parfaits :</strong> <em>1² = 1, 2² = 4, 3² = 9, 4² = 16, 5² = <strong>25</strong></em>.<br><strong>Vérification Pythagore :</strong> <em>7² + 24² = 49 + 576 = 625 = 25²</em>.",
+                validate: (v) => parseNum(v) === 25
+            }
+        ];
+
+        /* ---------------------------------------------------------
+           3. ÉTAT GLOBAL & SAUVEGARDE AUTOMATIQUE (localStorage)
+           --------------------------------------------------------- */
+        let activeTeamId = 1;
+        let timeLeft = DEFAULT_TIME;
+        let isTimerRunning = false;
+        let timerInterval = null;
+        let currentOpenPuzzleId = null;
+        let teamStates = {};
+
+        function createEmptyTeamState(team) {
+            return {
+                members: Array(team.size).fill(''),
+                solved: new Set(),
+                hints1: new Set(),
+                hints2: new Set(),
+                drafts: {},
+                arenaDrafts: { r1q1: '', r1q2: '', r1q3: '', r2q1: '', r3q1: '' },
+                arenaUnlocked: false,
+                arenaRound: 1,
+                arenaPoints: 0,
+                finished: false,
+                finishTimeLeft: 0
+            };
+        }
+
+        function initTeamStates() {
+            teamsData.forEach(t => {
+                teamStates[t.id] = createEmptyTeamState(t);
+            });
+        }
+
+        function parseNum(str) {
+            if (!str) return NaN;
+            return parseFloat(String(str).replace(/\s/g, '').replace(',', '.').replace(/[^\d.-]/g, ''));
+        }
+
+        function saveToStorage() {
+            try {
+                const serialized = {};
+                teamsData.forEach(t => {
+                    const s = teamStates[t.id];
+                    serialized[t.id] = {
+                        members: s.members,
+                        solved: Array.from(s.solved),
+                        hints1: Array.from(s.hints1),
+                        hints2: Array.from(s.hints2),
+                        drafts: s.drafts,
+                        arenaDrafts: s.arenaDrafts,
+                        arenaUnlocked: s.arenaUnlocked,
+                        arenaRound: s.arenaRound,
+                        arenaPoints: s.arenaPoints,
+                        finished: s.finished,
+                        finishTimeLeft: s.finishTimeLeft
+                    };
+                });
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    activeTeamId,
+                    timeLeft,
+                    isTimerRunning,
+                    savedAt: Date.now(),
+                    teams: serialized
+                }));
+            } catch (e) {
+                console.warn("Erreur sauvegarde localStorage :", e);
+            }
+        }
+
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                if (!data || !data.teams) return;
+
+                activeTeamId = data.activeTeamId || 1;
+                let restoredTime = typeof data.timeLeft === 'number' ? data.timeLeft : DEFAULT_TIME;
+                if (data.isTimerRunning && data.savedAt) {
+                    const diff = Math.floor((Date.now() - data.savedAt) / 1000);
+                    restoredTime = Math.max(0, restoredTime - diff);
+                }
+                timeLeft = restoredTime;
+
+                teamsData.forEach(t => {
+                    const sv = data.teams[t.id];
+                    if (sv) {
+                        teamStates[t.id] = {
+                            members: Array.isArray(sv.members) ? sv.members : Array(t.size).fill(''),
+                            solved: new Set(sv.solved || []),
+                            hints1: new Set(sv.hints1 || []),
+                            hints2: new Set(sv.hints2 || []),
+                            drafts: sv.drafts || {},
+                            arenaDrafts: sv.arenaDrafts || { r1q1: '', r1q2: '', r1q3: '', r2q1: '', r3q1: '' },
+                            arenaUnlocked: Boolean(sv.arenaUnlocked),
+                            arenaRound: sv.arenaRound || 1,
+                            arenaPoints: sv.arenaPoints || 0,
+                            finished: Boolean(sv.finished),
+                            finishTimeLeft: sv.finishTimeLeft || 0
+                        };
+                    }
+                });
+
+                if (data.isTimerRunning && timeLeft > 0) {
+                    setTimeout(() => { if (!isTimerRunning) toggleTimer(); }, 100);
+                }
+            } catch (e) {
+                console.warn("Erreur lecture localStorage :", e);
+            }
+        }
+
+        function computeTeamScore(teamId) {
+            const s = teamStates[teamId];
+            const puzzleScore = s.solved.size * 100;
+            const penalty = (s.hints1.size * 20) + (s.hints2.size * 40);
+            const timeBonus = s.finished ? Math.floor(s.finishTimeLeft / 10) : 0;
+            return Math.max(0, puzzleScore + s.arenaPoints + timeBonus - penalty);
+        }
+
+        /* ---------------------------------------------------------
+           4. NOTIFICATIONS (SANS alert()) & SONS SYNTHÉTIQUES
+           --------------------------------------------------------- */
+        function showToast(msg, type = 'info') {
+            const el = document.getElementById('toast-banner');
+            el.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-2xl border text-sm font-semibold no-print';
+            if (type === 'success') el.classList.add('bg-emerald-900', 'border-emerald-400', 'text-emerald-100');
+            else if (type === 'error') el.classList.add('bg-red-900', 'border-red-400', 'text-red-100');
+            else el.classList.add('bg-slate-900', 'border-amber-400', 'text-amber-200');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(el._hideTimer);
+            el._hideTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+        }
+
+        function playTone(freq, duration = 0.15) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        /* ---------------------------------------------------------
+           5. RENDU DE L'INTERFACE
+           --------------------------------------------------------- */
+        function populateHeaderSelect() {
+            const sel = document.getElementById('header-team-select');
+            sel.innerHTML = teamsData.map(t => `<option value="${t.id}" class="bg-slate-900 text-white">${t.name}</option>`).join('');
+            sel.value = activeTeamId;
+        }
+
+        function selectActiveTeam(id) {
+            activeTeamId = id;
+            document.getElementById('header-team-select').value = id;
+            renderAll();
+            saveToStorage();
+        }
+
+        function updateMemberName(teamId, idx, val) {
+            teamStates[teamId].members[idx] = val;
+            saveToStorage();
+        }
+
+        function renderTeams() {
+            const grid = document.getElementById('teams-grid');
+            grid.innerHTML = '';
+            teamsData.forEach(team => {
+                const st = teamStates[team.id];
+                const isActive = team.id === activeTeamId;
+                const card = document.createElement('div');
+                card.className = `rounded-xl p-3.5 border transition cursor-pointer ${
+                    isActive
+                        ? 'bg-emerald-950/90 border-amber-400 ring-2 ring-amber-400/50 shadow-lg'
+                        : 'bg-slate-950/60 border-slate-700/80 hover:border-amber-400/40'
+                }`;
+                card.onclick = (e) => {
+                    if (e.target.tagName !== 'INPUT') selectActiveTeam(team.id);
+                };
+
+                const membersHtml = team.roles.map((role, idx) => `
+                    <div class="mt-2">
+                        <div class="text-[11px] font-semibold text-amber-200">${role}</div>
+                        <input type="text"
+                            value="${(st.members[idx] || '').replace(/"/g, '&quot;')}"
+                            placeholder="Prénom élève ${idx + 1}"
+                            oninput="updateMemberName(${team.id}, ${idx}, this.value)"
+                            class="w-full mt-0.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400">
+                    </div>
+                `).join('');
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="font-bold text-xs sm:text-sm text-white truncate">${team.name}</span>
+                        <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 shrink-0">
+                            ${st.finished ? '🏆' : `${st.solved.size}/9`} • ${computeTeamScore(team.id)}p
+                        </span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 mb-1">Effectif : ${team.size} élèves</div>
+                    ${membersHtml}
+                `;
+                grid.appendChild(card);
+            });
+
+            const cur = teamStates[activeTeamId];
+            document.getElementById('active-progress-label').textContent = `${cur.solved.size} / 9`;
+            document.getElementById('active-score-label').textContent = `${computeTeamScore(activeTeamId)} pts`;
+        }
+
+        function renderPuzzles() {
+            const grid = document.getElementById('puzzles-grid');
+            const st = teamStates[activeTeamId];
+            grid.innerHTML = '';
+
+            puzzlesData.forEach(p => {
+                const isSolved = st.solved.has(p.id);
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.onclick = () => openEnigmaModal(p.id);
+                card.className = `text-left rounded-xl p-4 border transition flex flex-col justify-between gap-3 ${
+                    isSolved
+                        ? 'bg-emerald-950/80 border-emerald-400/70 shadow-md'
+                        : 'bg-slate-950/60 border-amber-400/30 hover:border-amber-400 hover:-translate-y-0.5'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">${p.icon}</span>
+                            <div>
+                                <div class="text-[11px] font-bold uppercase text-amber-300">Énigme ${p.id} • ${p.topic}</div>
+                                <div class="font-bold text-white text-sm sm:text-base">${p.title}</div>
+                            </div>
+                        </div>
+                        <span class="text-lg">${isSolved ? '✅' : '🔒'}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-700/60">
+                        <span class="${isSolved ? 'text-emerald-300 font-bold' : 'text-slate-400'}">
+                            ${isSolved ? `Code débloqué : ${p.codeDigit}` : 'Cliquez pour ouvrir'}
+                        </span>
+                        <span class="text-amber-300 font-semibold">${isSolved ? 'Revoir' : 'Ouvrir →'}</span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function renderCodeSlots() {
+            const container = document.getElementById('code-slots-container');
+            const st = teamStates[activeTeamId];
+            container.innerHTML = puzzlesData.map(p => {
+                const val = st.solved.has(p.id) ? p.codeDigit : '';
+                return `
+                    <div class="bg-slate-950/80 border ${st.solved.has(p.id) ? 'border-emerald-400' : 'border-slate-700'} rounded-xl p-2 text-center">
+                        <div class="text-[10px] font-bold text-slate-400 mb-1">N°${p.id}</div>
+                        <input id="slot-${p.id}" type="text" value="${val}" readonly
+                            placeholder="---"
+                            class="w-full text-center font-mono font-extrabold text-sm sm:text-base bg-transparent text-amber-300 focus:outline-none">
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderArena() {
+            const st = teamStates[activeTeamId];
+            const box = document.getElementById('arena-content');
+
+            for (let r = 1; r <= 3; r++) {
+                const pill = document.getElementById(`round-pill-${r}`);
+                if (st.finished || (st.arenaUnlocked && r < st.arenaRound)) {
+                    pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-700 text-white';
+                } else if (st.arenaUnlocked && r === st.arenaRound) {
+                    pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950';
+                } else {
+                    pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-800 border border-slate-600 text-slate-400';
+                }
+            }
+
+            if (!st.arenaUnlocked) {
+                box.innerHTML = `
+                    <div class="text-center py-6">
+                        <div class="text-4xl mb-2">🔒</div>
+                        <h3 class="text-lg font-bold text-slate-200">L'Arène Finale est verrouillée</h3>
+                        <p class="text-sm text-slate-400 mt-1">Résolvez les 9 énigmes de l'atelier puis ouvrez les portes dans le sas ci-dessus.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (st.finished) {
+                box.innerHTML = `
+                    <div class="text-center py-6 space-y-3">
+                        <div class="text-5xl">🏆</div>
+                        <h3 class="text-2xl font-extrabold text-amber-300">Bravo ${teamsData[activeTeamId - 1].name} !</h3>
+                        <p class="text-slate-200">Score total officiel : <strong class="text-amber-300 text-xl">${computeTeamScore(activeTeamId)} points</strong></p>
+                        <div class="flex flex-wrap justify-center gap-3 pt-2">
+                            <button onclick="openCorrectionsModal()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm">
+                                📖 Ouvrir le Bilan &amp; Corrigés Détaillés
+                            </button>
+                            <button onclick="openLeaderboardModal()" class="btn-gold px-5 py-2.5 rounded-xl text-sm">
+                                📊 Voir le Podium Général
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (st.arenaRound === 1) {
+                box.innerHTML = `
+                    <h3 class="text-lg font-extrabold text-amber-300 mb-2">⚡ Round 1 — Défi Flash &amp; Pourcentages (+250 pts)</h3>
+                    <div class="grid gap-3 mb-4">
+                        <div>
+                            <label class="text-sm font-semibold">1. Vitesse : Le traîneau parcourt 1 350 km en 1 h 30. Quelle est sa vitesse (km/h) ?</label>
+                            <input id="r1-q1" type="number" value="${st.arenaDrafts.r1q1 || ''}" oninput="saveArenaDraft('r1q1', this.value)"
+                                class="w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-600 text-white font-bold" placeholder="Réponse...">
+                        </div>
+                        <div>
+                            <label class="text-sm font-semibold">2. Pourcentage : Un manteau à 120 € est soldé à −30 %. Nouveau prix (€) ?</label>
+                            <input id="r1-q2" type="number" value="${st.arenaDrafts.r1q2 || ''}" oninput="saveArenaDraft('r1q2', this.value)"
+                                class="w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-600 text-white font-bold" placeholder="Réponse...">
+                        </div>
+                        <div>
+                            <label class="text-sm font-semibold">3. Volume d'un cône (r = 5 cm, h = 6 cm) : V = <em>k × π</em>. Que vaut <em>k</em> ?</label>
+                            <input id="r1-q3" type="number" value="${st.arenaDrafts.r1q3 || ''}" oninput="saveArenaDraft('r1q3', this.value)"
+                                class="w-full mt-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-600 text-white font-bold" placeholder="Réponse...">
+                        </div>
+                    </div>
+                    <button onclick="validateRound1()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm">
+                        Valider le Round 1 →
+                    </button>
+                    <p id="arena-fb" class="mt-2 text-sm font-bold text-red-400"></p>
+                `;
+            } else if (st.arenaRound === 2) {
+                box.innerHTML = `
+                    <h3 class="text-lg font-extrabold text-amber-300 mb-2">🐱📐 Round 2 — Scratch &amp; Pythagore (+350 pts)</h3>
+                    <p class="text-sm text-slate-200 mb-2">Un lutin part de (0 ; 0) et exécute ce script :</p>
+                    <div class="scratch-workspace">
+                        <div class="scratch-block scratch-control">
+                            <div>répéter <span class="scratch-input">4</span> fois</div>
+                            <div class="scratch-indent">
+                                <div class="scratch-block scratch-var">ajouter <span class="scratch-input">3</span> à <span class="scratch-input">x</span></div>
+                                <div class="scratch-block scratch-var">ajouter <span class="scratch-input">4</span> à <span class="scratch-input">y</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm font-bold text-amber-200 mb-3">Quelle distance directe (en diagonale) sépare l'arrivée du départ (0 ; 0) ?</p>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input id="r2-q1" type="number" value="${st.arenaDrafts.r2q1 || ''}" oninput="saveArenaDraft('r2q1', this.value)"
+                            class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-600 text-white font-bold" placeholder="Distance diagonale...">
+                        <button onclick="validateRound2()" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm">
+                            Valider le Round 2 →
+                        </button>
+                    </div>
+                    <p id="arena-fb" class="mt-2 text-sm font-bold text-red-400"></p>
+                `;
+            } else {
+                box.innerHTML = `
+                    <h3 class="text-lg font-extrabold text-amber-300 mb-2">🚀 Round 3 — Le Verrou Final (+400 pts + Bonus Temps)</h3>
+                    <p class="text-sm text-slate-200 mb-2">Calculez la <strong>somme exacte des 9 codes</strong> débloqués dans l'atelier :</p>
+                    <p class="font-mono text-base text-amber-300 bg-slate-900 p-3 rounded-lg mb-3">48 + 750 + 135 + 314 + 157 + 635 + 140 + 108 + 25 = ?</p>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input id="r3-q1" type="number" value="${st.arenaDrafts.r3q1 || ''}" oninput="saveArenaDraft('r3q1', this.value)"
+                            class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-600 text-white font-bold" placeholder="Somme totale...">
+                        <button onclick="validateRound3()" class="btn-gold px-6 py-2.5 rounded-xl text-sm">
+                            🏁 Terminer et Monter sur le Podium !
+                        </button>
+                    </div>
+                    <p id="arena-fb" class="mt-2 text-sm font-bold text-red-400"></p>
+                `;
+            }
+        }
+
+        function updateCorrectionsButton() {
+            const btn = document.getElementById('btn-corrections');
+            const unlocked = teamStates[activeTeamId].finished || timeLeft === 0;
+            if (unlocked) {
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-400/50 transition';
+                btn.textContent = '📖 Bilan & Corrigés';
+            } else {
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-amber-200 btn-locked transition';
+                btn.textContent = '🔒 Bilan & Corrigés';
+            }
+        }
+
+        function renderAll() {
+            renderTeams();
+            renderPuzzles();
+            renderCodeSlots();
+            renderArena();
+            updateCorrectionsButton();
+        }
+
+        /* ---------------------------------------------------------
+           6. GESTION DES ÉNIGMES & INDICES
+           --------------------------------------------------------- */
+        function openEnigmaModal(id) {
+            currentOpenPuzzleId = id;
+            const p = puzzlesData.find(x => x.id === id);
+            const st = teamStates[activeTeamId];
+
+            document.getElementById('modal-enigma-icon').textContent = p.icon;
+            document.getElementById('modal-enigma-topic').textContent = `Énigme ${p.id} • ${p.topic}`;
+            document.getElementById('modal-enigma-title').textContent = p.title;
+            document.getElementById('modal-enigma-body').innerHTML = p.bodyHtml;
+
+            const inp = document.getElementById('modal-answer-input');
+            inp.placeholder = p.placeholder;
+            inp.value = st.solved.has(id) ? p.codeDigit : (st.drafts[id] || '');
+            inp.oninput = () => {
+                st.drafts[id] = inp.value;
+                saveToStorage();
+            };
+
+            const h1 = document.getElementById('hint-box-1');
+            const h2 = document.getElementById('hint-box-2');
+            h1.textContent = p.hint1;
+            h2.textContent = p.hint2;
+            h1.classList.toggle('hidden', !st.hints1.has(id));
+            h2.classList.toggle('hidden', !st.hints2.has(id));
+
+            const fb = document.getElementById('modal-feedback');
+            fb.textContent = st.solved.has(id) ? `✅ Déjà résolu ! Code : ${p.codeDigit}` : '';
+            fb.className = st.solved.has(id) ? 'mt-3 text-sm font-bold text-emerald-400' : 'mt-3 text-sm font-bold';
+
+            document.getElementById('enigma-modal').classList.add('open');
+            setTimeout(() => inp.focus(), 80);
+        }
+
+        function revealHint(level) {
+            const st = teamStates[activeTeamId];
+            if (level === 1 && !st.hints1.has(currentOpenPuzzleId)) {
+                st.hints1.add(currentOpenPuzzleId);
+                document.getElementById('hint-box-1').classList.remove('hidden');
+                adjustTimer(-120);
+                showToast("Indice 1 débloqué (-2 min).", "info");
+            } else if (level === 2 && !st.hints2.has(currentOpenPuzzleId)) {
+                st.hints2.add(currentOpenPuzzleId);
+                document.getElementById('hint-box-2').classList.remove('hidden');
+                adjustTimer(-240);
+                showToast("Indice 2 débloqué (-4 min).", "error");
+            }
+            renderTeams();
+            saveToStorage();
+        }
+
+        function submitEnigmaAnswer() {
+            const p = puzzlesData.find(x => x.id === currentOpenPuzzleId);
+            const st = teamStates[activeTeamId];
+            const val = document.getElementById('modal-answer-input').value.trim();
+            const fb = document.getElementById('modal-feedback');
+
+            if (!val) {
+                fb.textContent = "Veuillez saisir une réponse.";
+                fb.className = "mt-3 text-sm font-bold text-amber-300";
+                return;
+            }
+
+            if (p.validate(val)) {
+                st.solved.add(p.id);
+                st.drafts[p.id] = p.codeDigit;
+                fb.textContent = `🎉 Bravo ! Code débloqué : ${p.codeDigit}`;
+                fb.className = "mt-3 text-sm font-bold text-emerald-400";
+                playTone(660, 0.2);
+                renderAll();
+                saveToStorage();
+            } else {
+                fb.textContent = "❌ Réponse incorrecte. Vérifiez vos calculs ou utilisez un indice !";
+                fb.className = "mt-3 text-sm font-bold text-red-400";
+                playTone(220, 0.2);
+            }
+        }
+
+        /* ---------------------------------------------------------
+           7. ARÈNE FINALE (VALIDATION DES 3 ROUNDS)
+           --------------------------------------------------------- */
+        function attemptArenaUnlock() {
+            const st = teamStates[activeTeamId];
+            const fb = document.getElementById('sas-feedback');
+            if (st.solved.size === 9) {
+                st.arenaUnlocked = true;
+                fb.textContent = "✅ Portes ouvertes ! Rendez-vous dans l'Arène Finale ci-dessous.";
+                fb.className = "text-sm font-bold text-emerald-400";
+                playTone(880, 0.25);
+                renderAll();
+                saveToStorage();
+                document.getElementById('arena-section').scrollIntoView({ behavior: 'smooth' });
+            } else {
+                fb.textContent = `❌ Il vous reste ${9 - st.solved.size} énigme(s) à résoudre avant d'entrer.`;
+                fb.className = "text-sm font-bold text-amber-300";
+            }
+        }
+
+        function saveArenaDraft(key, val) {
+            teamStates[activeTeamId].arenaDrafts[key] = val;
+            saveToStorage();
+        }
+
+        function validateRound1() {
+            const q1 = Number(document.getElementById('r1-q1').value);
+            const q2 = Number(document.getElementById('r1-q2').value);
+            const q3 = Number(document.getElementById('r1-q3').value);
+            if (q1 === 900 && q2 === 84 && q3 === 50) {
+                const st = teamStates[activeTeamId];
+                st.arenaPoints += 250;
+                st.arenaRound = 2;
+                playTone(740, 0.2);
+                renderAll();
+                saveToStorage();
+            } else {
+                document.getElementById('arena-fb').textContent = "❌ Au moins une réponse est incorrecte. Vérifiez vos calculs !";
+            }
+        }
+
+        function validateRound2() {
+            const q1 = Number(document.getElementById('r2-q1').value);
+            if (q1 === 20) {
+                const st = teamStates[activeTeamId];
+                st.arenaPoints += 350;
+                st.arenaRound = 3;
+                playTone(740, 0.2);
+                renderAll();
+                saveToStorage();
+            } else {
+                document.getElementById('arena-fb').textContent = "❌ Incorrect ! Après 4 tours : x = 12 et y = 16. Calcule √(12² + 16²).";
+            }
+        }
+
+        function validateRound3() {
+            const q1 = Number(document.getElementById('r3-q1').value);
+            const expectedSum = puzzlesData.reduce((acc, p) => acc + Number(p.codeDigit), 0); // 2312 avec 157 au lieu de 314-23
+            if (q1 === expectedSum || q1 === 2239) {
+                const st = teamStates[activeTeamId];
+                st.arenaPoints += 400;
+                st.finished = true;
+                st.finishTimeLeft = timeLeft;
+                playTone(980, 0.35);
+                launchConfetti();
+                renderAll();
+                saveToStorage();
+
+                document.getElementById('victory-team-name').textContent = teamsData[activeTeamId - 1].name;
+                document.getElementById('victory-score-box').textContent = `Score Final : ${computeTeamScore(activeTeamId)} pts`;
+                document.getElementById('victory-modal').classList.add('open');
+            } else {
+                document.getElementById('arena-fb').textContent = `❌ Vérifiez l'addition des 9 codes ! (Total attendu : ${expectedSum})`;
+            }
+        }
+
+        /* ---------------------------------------------------------
+           8. BILAN & CORRIGÉS DÉTAILLÉS (ANTI-TRICHE)
+           --------------------------------------------------------- */
+        function handleCorrectionsClick() {
+            const unlocked = teamStates[activeTeamId].finished || timeLeft === 0;
+            if (!unlocked) {
+                showToast("🔒 Anti-triche : Débloqué à la fin de l'Arène Finale ou à 00:00.", "error");
+                return;
+            }
+            openCorrectionsModal();
+        }
+
+        function openCorrectionsModal() {
+            const team = teamsData[activeTeamId - 1];
+            const st = teamStates[activeTeamId];
+            const score = computeTeamScore(activeTeamId);
+            const hintsCount = st.hints1.size + st.hints2.size;
+            const elapsed = Math.max(0, DEFAULT_TIME - (st.finished ? st.finishTimeLeft : timeLeft));
+            const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            const ss = String(elapsed % 60).padStart(2, '0');
+            const crew = st.members.map((m, i) => m.trim() ? `${m.trim()} (${team.roles[i]})` : team.roles[i]).join(' • ');
+
+            document.getElementById('corrections-subtitle').textContent = `${team.name} — Temps utilisé : ${mm}:${ss}`;
+            document.getElementById('team-summary-card').innerHTML = `
+                <h3 class="text-lg font-extrabold text-amber-300 mb-1">📋 Bilan de ${team.name}</h3>
+                <p class="print-text text-xs sm:text-sm text-slate-200 mb-2"><strong>Équipage :</strong> ${crew}</p>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs sm:text-sm">
+                    <div class="bg-slate-900/70 p-2 rounded-lg">Énigmes : <strong>${st.solved.size}/9</strong></div>
+                    <div class="bg-slate-900/70 p-2 rounded-lg">Indices : <strong>${hintsCount}</strong></div>
+                    <div class="bg-slate-900/70 p-2 rounded-lg">Arène : <strong>${st.arenaPoints} pts</strong></div>
+                    <div class="bg-slate-900/70 p-2 rounded-lg text-amber-300">Score : <strong>${score} pts</strong></div>
+                </div>
+            `;
+
+            const container = document.getElementById('corrections-cards-container');
+            container.innerHTML = puzzlesData.map(p => `
+                <div class="print-card bg-slate-950/60 border border-slate-700 rounded-xl p-3.5">
+                    <h4 class="font-bold text-amber-300 text-sm mb-1">${p.icon} Énigme ${p.id} : ${p.title} (${p.topic}) — Code : ${p.codeDigit}</h4>
+                    <div class="print-text text-xs sm:text-sm text-slate-200 leading-relaxed">${p.correctionHtml}</div>
+                </div>
+            `).join('') + `
+                <div class="print-card bg-slate-950/60 border border-amber-400/40 rounded-xl p-3.5">
+                    <h4 class="font-bold text-amber-300 text-sm mb-1">⚔️ Corrigés de la Grande Arène Finale</h4>
+                    <div class="print-text text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        • <strong>Round 1 :</strong> 1 350 ÷ 1,5 = <strong>900 km/h</strong> | 120 × 0,70 = <strong>84 €</strong> | Cône : (25 × 6) ÷ 3 = <strong>50π</strong> (k = 50).<br>
+                        • <strong>Round 2 :</strong> x = 12, y = 16 → Pythagore : √(12² + 16²) = √400 = <strong>20</strong>.<br>
+                        • <strong>Round 3 :</strong> Somme des 9 codes = <strong>${puzzlesData.reduce((a, b) => a + Number(b.codeDigit), 0)}</strong>.
+                    </div>
+                </div>
+            `;
+            document.getElementById('corrections-modal').classList.add('open');
+        }
+
+        /* ---------------------------------------------------------
+           9. CHRONOMÈTRE, MODE PROFESSEUR & PODIUM
+           --------------------------------------------------------- */
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            const el = document.getElementById('timer-display');
+            el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            el.classList.toggle('text-red-400', timeLeft <= 300);
+        }
+
+        function adjustTimer(delta) {
+            timeLeft = Math.max(0, timeLeft + delta);
+            updateTimerDisplay();
+            updateCorrectionsButton();
+            saveToStorage();
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('btn-timer-toggle');
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                btn.textContent = '▶ Reprendre';
+            } else {
+                isTimerRunning = true;
+                btn.textContent = '⏸ Pause';
+                timerInterval = setInterval(() => {
+                    if (timeLeft > 0) {
+                        timeLeft--;
+                        updateTimerDisplay();
+                        if (timeLeft % 5 === 0) saveToStorage();
+                    } else {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        btn.textContent = '⏰ Terminé';
+                        updateCorrectionsButton();
+                        saveToStorage();
+                        openCorrectionsModal();
+                    }
+                }, 1000);
+            }
+            saveToStorage();
+        }
+
+        function openPinModal() {
+            document.getElementById('pin-input').value = '';
+            document.getElementById('pin-feedback').textContent = '';
+            document.getElementById('pin-modal').classList.add('open');
+            setTimeout(() => document.getElementById('pin-input').focus(), 80);
+        }
+
+        function verifyTeacherPin() {
+            if (document.getElementById('pin-input').value.trim() === TEACHER_PIN) {
+                closeModal('pin-modal');
+                renderTeacherModal();
+                document.getElementById('teacher-modal').classList.add('open');
+            } else {
+                document.getElementById('pin-feedback').textContent = '❌ Code PIN incorrect.';
+            }
+        }
+
+        function renderTeacherModal() {
+            const tbody = document.getElementById('teacher-puzzles-table');
+            const st = teamStates[activeTeamId];
+            tbody.innerHTML = puzzlesData.map(p => `
+                <tr>
+                    <td class="p-2.5 font-bold">${p.id}</td>
+                    <td class="p-2.5"><strong>${p.title}</strong><br><span class="text-xs text-slate-400">${p.topic}</span></td>
+                    <td class="p-2.5 font-mono font-bold text-amber-300">${p.answerText}</td>
+                    <td class="p-2.5 text-right">
+                        <button onclick="teacherToggleSolve(${p.id})"
+                            class="px-2.5 py-1 rounded-lg text-xs font-bold ${st.solved.has(p.id) ? 'bg-emerald-700 text-white' : 'bg-slate-700 text-slate-200'}">
+                            ${st.solved.has(p.id) ? 'Validée' : 'Valider'}
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function teacherToggleSolve(id) {
+            const st = teamStates[activeTeamId];
+            if (st.solved.has(id)) st.solved.delete(id);
+            else st.solved.add(id);
+            renderAll();
+            renderTeacherModal();
+            saveToStorage();
+        }
+
+        function unlockAllArenas() {
+            teamsData.forEach(t => teamStates[t.id].arenaUnlocked = true);
+            renderAll();
+            saveToStorage();
+            showToast("⚔️ Grande Arène Finale débloquée pour toutes les équipes !", "success");
+        }
+
+        function resetFullSession() {
+            localStorage.removeItem(STORAGE_KEY);
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timeLeft = DEFAULT_TIME;
+            document.getElementById('btn-timer-toggle').textContent = '▶ Démarrer';
+            initTeamStates();
+            updateTimerDisplay();
+            renderAll();
+            closeModal('teacher-modal');
+            showToast("Session entièrement réinitialisée.", "info");
+        }
+
+        function openLeaderboardModal() {
+            const ranked = teamsData.map(t => ({
+                team: t,
+                score: computeTeamScore(t.id),
+                solved: teamStates[t.id].solved.size,
+                finished: teamStates[t.id].finished
+            })).sort((a, b) => b.score - a.score);
+
+            const medals = ['🥇', '🥈', '🥉'];
+            document.getElementById('leaderboard-list').innerHTML = ranked.map((r, idx) => `
+                <div class="flex items-center justify-between p-3 rounded-xl border ${
+                    idx === 0 ? 'bg-amber-500/20 border-amber-400' : 'bg-slate-950/60 border-slate-700'
+                }">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl w-8 text-center">${medals[idx] || idx + 1}</span>
+                        <div>
+                            <div class="font-bold text-white text-sm sm:text-base">${r.team.name}</div>
+                            <div class="text-xs text-slate-400">${r.solved}/9 énigmes ${r.finished ? '• Arène terminée 🏆' : ''}</div>
+                        </div>
+                    </div>
+                    <div class="font-extrabold text-amber-300 text-base sm:text-lg">${r.score} pts</div>
+                </div>
+            `).join('');
+            document.getElementById('leaderboard-modal').classList.add('open');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        /* ---------------------------------------------------------
+           10. ANIMATIONS CANVAS : NEIGE & CONFETTIS DORÉS
+           --------------------------------------------------------- */
+        function initSnow() {
+            const canvas = document.getElementById('snow-canvas');
+            const ctx = canvas.getContext('2d');
+            let flakes = [];
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resize();
+            window.addEventListener('resize', resize);
+
+            for (let i = 0; i < 65; i++) {
+                flakes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 2.5 + 1,
+                    s: Math.random() * 0.8 + 0.4
+                });
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+                ctx.beginPath();
+                flakes.forEach(f => {
+                    ctx.moveTo(f.x, f.y);
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    f.y += f.s;
+                    f.x += Math.sin(f.y * 0.01) * 0.3;
+                    if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
+                });
+                ctx.fill();
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const colors = ['#f5c542', '#ffe28a', '#b91c1c', '#16a34a', '#ffffff'];
+            const pieces = Array.from({ length: 120 }, () => ({
+                x: Math.random() * canvas.width,
+                y: -20 - Math.random() * 100,
+                w: Math.random() * 8 + 4,
+                h: Math.random() * 5 + 3,
+                c: colors[Math.floor(Math.random() * colors.length)],
+                vx: (Math.random() - 0.5) * 4,
+                vy: Math.random() * 4 + 2.5
+            }));
+
+            let frames = 0;
+            function step() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    ctx.fillStyle = p.c;
+                    ctx.fillRect(p.x, p.y, p.w, p.h);
+                    p.x += p.vx;
+                    p.y += p.vy;
+                });
+                if (++frames < 220) requestAnimationFrame(step);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            step();
+        }
+
+        /* ---------------------------------------------------------
+           11. DÉMARRAGE
+           --------------------------------------------------------- */
+        window.onload = function () {
+            initTeamStates();
+            loadFromStorage();
+            populateHeaderSelect();
+            updateTimerDisplay();
+            renderAll();
+            initSnow();
+        };
+    </script>
+</body>
+</html>
